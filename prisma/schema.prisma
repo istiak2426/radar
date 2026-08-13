@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+
+}
+
+model User {
+  id          String       @id @default(cuid())
+  name        String?
+  email       String       @unique
+  createdAt   DateTime     @default(now())
+
+  skills      UserSkill[]
+  applications Application[]
+  savedJobs   SavedJob[]
+  matches     JobMatch[]
+}
+
+model Skill {
+  id        String      @id @default(cuid())
+  name      String      @unique
+
+  users     UserSkill[]
+  jobs      JobSkill[]
+}
+
+model UserSkill {
+  id       String @id @default(cuid())
+  userId   String
+  skillId  String
+
+  user     User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill    Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skillId])
+}
+
+model Job {
+  id          String      @id @default(cuid())
+  title       String
+  company     String?
+  location    String?
+  description String
+  salary      String?
+  source      String
+  sourceUrl   String      @unique
+
+  jobType     String?
+  remote      Boolean     @default(false)
+
+  postedAt    DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  skills      JobSkill[]
+  applications Application[]
+  savedBy     SavedJob[]
+  matches     JobMatch[]
+
+  @@index([title])
+  @@index([company])
+  @@index([source])
+  @@index([postedAt])
+}
+
+model JobSkill {
+  id       String @id @default(cuid())
+  jobId    String
+  skillId  String
+
+  job      Job   @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  skill    Skill @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, skillId])
+}
+
+model Application {
+  id        String   @id @default(cuid())
+  userId    String
+  jobId     String
+
+  status    String   @default("SAVED")
+  notes     String?
+
+  appliedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job       Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, jobId])
+}
+
+model SavedJob {
+  id        String   @id @default(cuid())
+  userId    String
+  jobId     String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, jobId])
+}
+
+model JobMatch {
+  id          String   @id @default(cuid())
+  userId      String
+  jobId       String
+
+  score       Float
+  explanation String?
+
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, jobId])
+}
